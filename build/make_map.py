@@ -157,8 +157,6 @@ TRACK = ("linear-gradient(90deg, transparent var(--a, 0%), #f2f2f2 var(--a, 0%),
          " linear-gradient(180deg, transparent 1px, rgba(255,255,255,.18) 1px, rgba(255,255,255,.18) 3px, transparent 3px)")
 # the price sliders: the track up to the knob thick and white, the rest a thin grey line
 
-RSJ_HQ = (50.08915565, 14.43531183)  # Na Florenci 2116/15, Praha 1 (RÚIAN geocode)
-RSJ_LOGO = SRC / "rsj-logo.svg"  # from rsj.com/layout/rsj-logo.svg
 AIRPORT = (50.1008, 14.2632)  # Letiště Václava Havla, Praha-Ruzyně
 SKY_ZOOM = 10  # zooming out to this (one step out from the start view) brings the clouds and the airport
 
@@ -478,25 +476,7 @@ STYLE = f"""
   .transfer {{ width: 12px; height: 12px; padding: 2px; border-radius: 50%; box-sizing: border-box; }}
   .transfer i {{ display: block; width: 8px; height: 8px; border-radius: 50%; }}
 
-  /* RSJ HQ easter egg: an almost invisible dot, the card only appears on hover */
-  .hq-icon {{ background: none; border: none; }}
-  .hq {{ position: relative; width: 22px; height: 22px; cursor: default; }}
-  .hq-dot {{ position: absolute; left: 8px; top: 8px; width: 6px; height: 6px; border-radius: 50%;
-            background: #3a3e46; transition: all .25s ease; }}
-  .hq:hover .hq-dot {{ left: 5px; top: 5px; width: 12px; height: 12px; background: #ffffff;
-                      box-shadow: 0 0 0 3px {BACKGROUND}, 0 0 0 5px #ffffff, 0 0 24px rgba(255,255,255,.8); }}
-  .hq-card {{ position: absolute; left: 30px; top: -20px; display: flex; align-items: center; gap: 14px;
-             padding: 12px 18px 12px 12px; border-radius: 10px; white-space: nowrap; {GLASS}
-             opacity: 0; transform: translateX(-6px) scale(.94); transform-origin: left center;
-             transition: opacity .25s ease, transform .25s ease; pointer-events: none; }}
-  .hq.left .hq-card {{ left: auto; right: 30px; transform-origin: right center; }}
-  .hq:hover .hq-card {{ opacity: 1; transform: none; }}
-  .hq-logo svg {{ display: block; width: 44px; height: 44px; border-radius: 8px; }}
-  .hq-text {{ font-family: 'Hanken Grotesk', Arial, sans-serif; line-height: 1.35; }}
-  .hq-text small {{ display: block; font-size: 9px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase;
-                   color: {MUTED}; }}
-  .hq-text b {{ display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: {TEXT}; }}
-  .hq-text span {{ display: block; font-size: 11px; color: {MUTED}; }}
+
 
   /* price filter, stacked under the layer panel */
   .ds-filter {{ width: 240px; padding: 14px 16px; border-radius: 10px; color: {TEXT}; {GLASS}
@@ -662,7 +642,6 @@ STYLE = f"""
                 border-radius: 18px 18px 0 0; transform: translateY(110%); }}
     .deal .prow {{ grid-template-columns: 54px 72px 1fr auto; gap: 6px; }}
     .orb-wrap {{ transform: scale(.72); }}
-    .hq-card {{ display: none; }}
   }}
 
   .leaflet-tooltip {{ background: rgba(18,20,24,.94); color: {TEXT}; border: 1px solid rgba(255,255,255,.08);
@@ -1126,19 +1105,6 @@ def build_map():
         group, subs = _add_metro(m, metro)
         zoom_layers += [(group, sub, z) for sub, z in subs]
 
-    # RSJ headquarters as an easter egg: a barely visible dot that reveals a card with the logo on hover.
-    # Straight on the map, so there's no layer toggle and the filter never touches it.
-    logo = re.sub(r"<\?xml.*?\?>|<!--.*?-->", "", RSJ_LOGO.read_text(encoding="utf-8"), flags=re.S)
-    folium.Marker(
-        RSJ_HQ,
-        icon=folium.DivIcon(
-            html=f'<div class="hq"><span class="hq-dot"></span>'
-                 f'<div class="hq-card"><div class="hq-logo">{logo}</div>'
-                 f'<div class="hq-text"><small>Headquarters</small><b>Na Florenci 2116/15</b>'
-                 f'<span>Praha 1 · Florentinum</span></div></div></div>',
-            icon_size=(22, 22), icon_anchor=(11, 11), class_name="hq-icon"),
-    ).add_to(m)
-
     # Cadastral parcels (white "inverse" style for the dark map), always on once zoomed in close.
     # Own pane above the filled shapes, so the lines stay visible but clicks still reach the areas.
     folium.map.CustomPane("parcels", z_index=450, pointer_events=False).add_to(m)
@@ -1267,13 +1233,6 @@ def build_map():
         // a layer switched back on is drawn on top; keep parks and the city under the water and the rest
         window.baldwinCityBack = () => {{ {park_js} {city.get_name()}.bringToBack(); }};
         {name}.on('overlayadd', () => {{ window.baldwinLinesBack && window.baldwinLinesBack(); window.baldwinCityBack(); }});
-        // RSJ card opens to the left when it would run into the panels on the right
-        const rightPanels = document.querySelector('.leaflet-top.leaflet-right');
-        document.querySelectorAll('.hq').forEach((el) => el.addEventListener('mouseenter', () => {{
-            const card = el.querySelector('.hq-card').offsetWidth + 40;
-            const limit = Math.min(window.innerWidth, rightPanels.getBoundingClientRect().left);
-            el.classList.toggle('left', el.getBoundingClientRect().right + card > limit);
-        }}));
         // hide hover labels while a popup is open, so they don't sit on top of it
         {name}.on('popupopen', () => {name}.getContainer().classList.add('popup-open'));
         {name}.on('popupclose', () => {name}.getContainer().classList.remove('popup-open'));
